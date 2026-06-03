@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>perceptron</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Major+Mono+Display&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+/* ============================================================
+   styles.css — retro scientific-instrument look (amber phosphor)
+   ============================================================ */
+
+:root {
+  --bg: #14110d;
+  --panel: #1d1913;
+  --panel-2: #241f17;
+  --line: #3a3225;
+  --ink: #e9dfc8;
+  --dim: #8a7d62;
+  --amber: #ffb437;
+  --amber-soft: #ff9e3d;
+  --teal: #5fd0c5;
+  --red: #e8694a;
+  --green: #8fc66a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "IBM Plex Mono", monospace;
+}
+
+body {
+  min-height: 100vh;
+  padding: 28px 18px 60px;
+  background-image:
+    radial-gradient(circle at 20% 0%, rgba(255, 180, 55, 0.06), transparent 45%),
+    radial-gradient(circle at 90% 100%, rgba(95, 208, 197, 0.05), transparent 40%);
+}
+
+.wrap { max-width: 960px; margin: 0 auto; }
+
+header { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 26px; }
+h1 {
+  font-family: "Major Mono Display", monospace;
+  font-size: clamp(26px, 6vw, 44px);
+  letter-spacing: 1px;
+  color: var(--amber);
+  line-height: 1;
+}
+.sub { color: var(--dim); font-size: 12.5px; margin-top: 8px; letter-spacing: 0.5px; }
+.tag {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  padding: 2px 7px;
+  font-size: 10.5px;
+  color: var(--teal);
+  margin-right: 6px;
+  letter-spacing: 1px;
+}
+
+.grid-main { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+@media (max-width: 720px) { .grid-main { grid-template-columns: 1fr; } }
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 18px;
+}
+.panel h2 {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  font-weight: 500;
+}
+
+/* drawing board */
+.board {
+  width: 210px;
+  height: 210px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.cell {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.08s, box-shadow 0.12s;
+}
+.cell.on {
+  background: var(--amber);
+  border-color: var(--amber);
+  box-shadow: 0 0 14px rgba(255, 180, 55, 0.45) inset, 0 0 10px rgba(255, 180, 55, 0.25);
+}
+.cell:active { transform: scale(0.97); }
+
+.btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; justify-content: center; }
+button {
+  font-family: "IBM Plex Mono", monospace;
+  background: var(--panel-2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 9px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12.5px;
+  letter-spacing: 0.5px;
+  transition: 0.15s;
+}
+button:hover { border-color: var(--amber); color: var(--amber); }
+button.primary { background: var(--amber); color: #1a1304; border-color: var(--amber); font-weight: 600; }
+button.primary:hover { background: var(--amber-soft); color: #1a1304; }
+button:disabled { opacity: 0.35; cursor: not-allowed; border-color: var(--line); color: var(--dim); }
+
+/* dialogue */
+#dialogue { min-height: 150px; display: flex; flex-direction: column; justify-content: center; }
+.speech { font-size: 15px; line-height: 1.5; }
+.speech .big {
+  font-family: "Major Mono Display", monospace;
+  color: var(--amber);
+  font-size: 34px;
+  display: inline-block;
+  vertical-align: middle;
+}
+.yn { display: flex; gap: 10px; margin-top: 18px; }
+.yn button { flex: 1; padding: 13px; font-size: 14px; }
+.yes { border-color: var(--green); }
+.yes:hover { color: var(--green); }
+.no { border-color: var(--red); }
+.no:hover { color: var(--red); }
+.hint { color: var(--dim); font-size: 11.5px; margin-top: 12px; }
+.teach { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 14px; }
+.teach button { padding: 10px 0; font-size: 15px; font-family: "Major Mono Display", monospace; }
+.conf { color: var(--teal); font-size: 11px; }
+
+/* mind / weights */
+.mind { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+.digit-card { text-align: center; }
+.mini { width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.mini div { border-radius: 2px; background: #262019; }
+.digit-card .lab { font-family: "Major Mono Display", monospace; font-size: 15px; margin-top: 6px; color: var(--dim); }
+.digit-card.lead .lab { color: var(--amber); }
+
+.stats { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 6px; }
+.stat .n { font-family: "Major Mono Display", monospace; font-size: 26px; color: var(--teal); }
+.stat .l { font-size: 10.5px; color: var(--dim); letter-spacing: 1px; text-transform: uppercase; }
+
+footer { margin-top: 26px; color: var(--dim); font-size: 11px; text-align: center; line-height: 1.6; }
+.save-ind { font-size: 10.5px; color: var(--dim); margin-left: 8px; }
+
+/* ---- panel header with toggle ---- */
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+
+/* ---- the show-weights toggle switch ---- */
+.switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch .track {
+  position: relative; width: 38px; height: 20px;
+  background: var(--panel-2); border: 1px solid var(--line);
+  border-radius: 999px; transition: background 0.15s, border-color 0.15s;
+}
+.switch .knob {
+  position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+  background: var(--dim); border-radius: 50%; transition: transform 0.18s, background 0.18s;
+}
+.switch input:checked + .track { background: rgba(255, 180, 55, 0.25); border-color: var(--amber); }
+.switch input:checked + .track .knob { transform: translateX(18px); background: var(--amber); }
+.switch-lab { font-size: 11px; color: var(--dim); letter-spacing: 0.5px; }
+
+/* ---- weight numbers inside the mind tiles ---- */
+.mini div {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 9.5px; line-height: 1; font-weight: 500;
+  transition: background-color 0.55s ease, color 0.55s ease;
+}
+
+/* ---- transition flash: a cell that just went up (amber) or down (teal) ---- */
+@keyframes pulseUp {
+  0%   { box-shadow: 0 0 0 0 rgba(255, 180, 55, 0.0); }
+  25%  { box-shadow: 0 0 0 3px rgba(255, 180, 55, 0.85); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 180, 55, 0.0); }
+}
+@keyframes pulseDown {
+  0%   { box-shadow: 0 0 0 0 rgba(95, 208, 197, 0.0); }
+  25%  { box-shadow: 0 0 0 3px rgba(95, 208, 197, 0.85); }
+  100% { box-shadow: 0 0 0 0 rgba(95, 208, 197, 0.0); }
+}
+.mini div.up { animation: pulseUp 0.85s ease-out; }
+.mini div.down { animation: pulseDown 0.85s ease-out; }
+
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>perceptron</h1>
+      <div class="sub">
+        <span class="tag">9 INPUTS</span>
+        <span class="tag">10 NEURONS</span>
+        <span class="tag">LEARNS BY YES / NO</span>
+        a hands-on rebuild of one of the first machines that could learn to see
+        <span class="save-ind" id="saveInd"></span>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <!-- LEFT: draw + dialogue -->
+      <div>
+        <div class="panel">
+          <h2>1 · draw a digit</h2>
+          <div class="board" id="board"></div>
+          <div class="btns">
+            <button class="primary" id="askBtn">ask the machine</button>
+            <button id="clearBtn">clear</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top: 22px">
+          <h2>2 · the machine answers</h2>
+          <div id="dialogue">
+            <div class="speech" id="speech">
+              draw something on the grid, then press <b>ask the machine</b>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: the mind + stats -->
+      <div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2 style="margin-bottom: 0">
+              3 · what it has learned
+              <span style="color: var(--dim); font-weight: 400; text-transform: none; letter-spacing: 0">
+                (its 10 "memories")
+              </span>
+            </h2>
+            <label class="switch">
+              <input type="checkbox" id="weightToggle" />
+              <span class="track"><span class="knob"></span></span>
+              <span class="switch-lab">show weights</span>
+            </label>
+          </div>
+          <div class="mind" id="mind"></div>
+          <p class="hint" id="mindCap">
+            Every weight starts at 0 — the machine knows nothing yet.
+          </p>
+        </div>
+
+        <div class="panel" style="margin-top: 22px">
+          <h2>training log</h2>
+          <div class="stats">
+            <div class="stat"><div class="n" id="sRounds">0</div><div class="l">rounds</div></div>
+            <div class="stat"><div class="n" id="sAcc">—</div><div class="l">1st-guess acc.</div></div>
+            <div class="stat"><div class="n" id="sStreak">0</div><div class="l">streak</div></div>
+          </div>
+          <div class="btns" style="justify-content: flex-start; margin-top: 18px">
+            <button id="resetBtn">wipe its memory</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      A multi-class perceptron (Rosenblatt, 1958) with a 3×3 retina —
+      the genuine ancestor of every neural network alive today.<br />
+      You'll soon discover: 9 pixels cannot hold 10 distinct digits. Some
+      will collide forever. That limit is the whole lesson.
+    </footer>
+  </div>
+
+  <!-- model first (defines the Perceptron class), then the app that uses it -->
+  <script>
+/* ============================================================
+   model.js  —  The "AI": a multi-class Perceptron (Rosenblatt, 1958)
+   ------------------------------------------------------------
+   This file has ZERO knowledge of the webpage. It is pure math.
+   You could copy it into any project. Everything about *drawing*
+   and *buttons* lives in app.js instead.
+
+   The idea in one line:
+     For each digit we keep a list of weights (one per pixel).
+     To guess, we score every digit and pick the highest.
+     To learn, we nudge weights toward right answers, away from wrong.
+   ============================================================ */
+
+class Perceptron {
+  /**
+   * @param {number} nInputs   how many pixels (9 for a 3x3 grid)
+   * @param {number} nOutputs  how many classes (10 for digits 0–9)
+   * @param {number} learningRate  how big each correction step is
+   */
+  constructor(nInputs = 9, nOutputs = 10, learningRate = 1) {
+    this.nInputs = nInputs;
+    this.nOutputs = nOutputs;
+    this.lr = learningRate;
+    this.reset();
+  }
+
+  /** Start over knowing nothing: every weight is 0. */
+  reset() {
+    // weights[d] = [bias, w0, w1, ... w8]  (length nInputs + 1)
+    this.weights = Array.from(
+      { length: this.nOutputs },
+      () => new Array(this.nInputs + 1).fill(0)
+    );
+  }
+
+  /**
+   * Turn the grid into numbers the math can use.
+   * A lit pixel = +1, a dark pixel = -1. The leading 1 is the "bias"
+   * (a weight that is always on, letting a neuron lean yes/no overall).
+   * Using -1 for dark pixels matters: it lets "this pixel should be OFF"
+   * carry just as much information as "this pixel should be ON".
+   */
+  encode(pixels) {
+    return [1, ...pixels.map((on) => (on ? 1 : -1))];
+  }
+
+  /** One neuron's opinion: multiply each input by its weight and sum. */
+  score(digit, x) {
+    let sum = 0;
+    for (let i = 0; i < x.length; i++) sum += this.weights[digit][i] * x[i];
+    return sum;
+  }
+
+  /** All ten scores for the current drawing. */
+  scores(pixels) {
+    const x = this.encode(pixels);
+    return this.weights.map((_, d) => this.score(d, x));
+  }
+
+  /** Digits sorted most-confident first — used for the guessing loop. */
+  ranking(pixels) {
+    const s = this.scores(pixels);
+    return [...s.keys()].sort((a, b) => s[b] - s[a]);
+  }
+
+  /** The single best guess. */
+  predict(pixels) {
+    return this.ranking(pixels)[0];
+  }
+
+  /**
+   * THE LEARNING RULE.
+   * Move the correct neuron's weights toward this pattern (+1),
+   * and every neuron that guessed wrong this round away from it (-1).
+   * This single line is what makes the machine improve.
+   */
+  learn(correctDigit, wrongDigits, pixels) {
+    const x = this.encode(pixels);
+    this._nudge(correctDigit, +1, x);
+    for (const w of wrongDigits) this._nudge(w, -1, x);
+  }
+
+  _nudge(digit, sign, x) {
+    for (let i = 0; i < x.length; i++) {
+      this.weights[digit][i] += sign * this.lr * x[i];
+    }
+  }
+
+  /* ---- saving / loading so training survives a refresh ---- */
+  toJSON() {
+    return { weights: this.weights };
+  }
+  loadFrom(data) {
+    if (data && Array.isArray(data.weights)) this.weights = data.weights;
+  }
+}
+
+</script>
+  <script>
+/* ============================================================
+   app.js  —  Everything visible: the grid, the dialogue, the
+   "mind" view, the stats, and saving to the browser.
+   The actual learning lives in model.js (the Perceptron class).
+   ============================================================ */
+
+const N_IN = 9;
+const N_OUT = 10;
+
+const ai = new Perceptron(N_IN, N_OUT, 1);
+let stats = { rounds: 0, firstHits: 0, streak: 0 };
+let pixels = new Array(N_IN).fill(false);
+
+/* ---------- saving (uses the browser's localStorage) ----------
+   Wrapped in try/catch so it can never crash the app. In a normal
+   browser this means your training survives a page refresh. */
+const KEY = "perceptron3.v1";
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ w: ai.toJSON(), stats }));
+    setSaveLabel("● progress saved in your browser");
+  } catch (e) {
+    setSaveLabel("● this session only");
+  }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      ai.loadFrom(d.w);
+      if (d.stats) stats = d.stats;
+    }
+    setSaveLabel("● progress saved in your browser");
+  } catch (e) {
+    setSaveLabel("● this session only");
+  }
+}
+function setSaveLabel(t) {
+  document.getElementById("saveInd").textContent = t;
+}
+
+/* ---------------- the drawing grid ---------------- */
+const board = document.getElementById("board");
+const cells = [];
+let drawing = false;
+let drawVal = true;
+
+for (let i = 0; i < N_IN; i++) {
+  const c = document.createElement("div");
+  c.className = "cell";
+  c.dataset.i = i;
+  const paint = (v) => {
+    pixels[i] = v;
+    c.classList.toggle("on", v);
+  };
+  c.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    drawing = true;
+    drawVal = !pixels[i];
+    paint(drawVal);
+  });
+  c.addEventListener("mouseenter", () => {
+    if (drawing) paint(drawVal);
+  });
+  // touch support for phones
+  c.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    drawVal = !pixels[i];
+    paint(drawVal);
+  }, { passive: false });
+  c.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    const t = e.touches[0];
+    const el = document.elementFromPoint(t.clientX, t.clientY);
+    if (el && el.dataset.i !== undefined) {
+      const j = +el.dataset.i;
+      pixels[j] = drawVal;
+      cells[j].classList.toggle("on", drawVal);
+    }
+  }, { passive: false });
+  cells.push(c);
+  board.appendChild(c);
+}
+window.addEventListener("mouseup", () => (drawing = false));
+
+function clearBoard() {
+  pixels.fill(false);
+  cells.forEach((c) => c.classList.remove("on"));
+}
+function isBlank() {
+  return pixels.every((p) => !p);
+}
+
+/* ---------------- the "mind": one weight map per digit ---------------- */
+const mindEl = document.getElementById("mind");
+const miniCells = [];
+for (let d = 0; d < N_OUT; d++) {
+  const card = document.createElement("div");
+  card.className = "digit-card";
+  card.id = "card" + d;
+  const mini = document.createElement("div");
+  mini.className = "mini";
+  const arr = [];
+  for (let i = 0; i < N_IN; i++) {
+    const px = document.createElement("div");
+    mini.appendChild(px);
+    arr.push(px);
+  }
+  const lab = document.createElement("div");
+  lab.className = "lab";
+  lab.textContent = d;
+  card.appendChild(mini);
+  card.appendChild(lab);
+  mindEl.appendChild(card);
+  miniCells.push(arr);
+}
+// when true, the mind shows the actual weight NUMBERS and animates changes
+let showWeights = true;
+
+function renderMind(lead = -1) {
+  // find the largest weight so we can scale colours nicely
+  let maxAbs = 0;
+  for (let d = 0; d < N_OUT; d++)
+    for (let i = 1; i <= N_IN; i++)
+      maxAbs = Math.max(maxAbs, Math.abs(ai.weights[d][i]));
+  maxAbs = maxAbs || 1;
+
+  for (let d = 0; d < N_OUT; d++) {
+    document.getElementById("card" + d).classList.toggle("lead", d === lead);
+    for (let i = 0; i < N_IN; i++) {
+      const w = ai.weights[d][i + 1]; // +1 skips the bias
+      const t = Math.max(-1, Math.min(1, w / maxAbs));
+      const cell = miniCells[d][i];
+
+      if (t >= 0) cell.style.background = `rgba(255,180,55,${0.12 + 0.78 * t})`;
+      else cell.style.background = `rgba(95,208,197,${0.12 + 0.78 * -t})`;
+      if (Math.abs(w) < 1e-9) cell.style.background = "#262019";
+
+      // the numbers: the literal weights this neuron has learned
+      if (showWeights) {
+        cell.textContent = w === 0 ? "0" : (w > 0 ? "+" + w : String(w));
+        // dark text on bright cells, light text on dark cells, for contrast
+        cell.style.color =
+          Math.abs(t) > 0.4 ? "rgba(20,15,5,.85)" : "var(--dim)";
+      } else {
+        cell.textContent = "";
+      }
+    }
+  }
+  updateMindCaption();
+}
+
+// Briefly highlight the cells that just moved, so you SEE the transition.
+// We know the rule: for the correct digit, ON pixels go up / OFF pixels go down;
+// for a wrong digit it's the reverse. (The bias also shifts, but it isn't drawn.)
+function pulseChanges(correct, wrong, pat) {
+  if (!showWeights) return;
+  const mark = (digit, flip) => {
+    for (let i = 0; i < N_IN; i++) {
+      const up = pat[i] ? !flip : flip; // ON pixel + correct digit => up
+      const cell = miniCells[digit][i];
+      cell.classList.remove("up", "down");
+      void cell.offsetWidth; // restart the animation
+      cell.classList.add(up ? "up" : "down");
+      setTimeout(() => cell.classList.remove("up", "down"), 850);
+    }
+  };
+  mark(correct, false);
+  wrong.forEach((w) => mark(w, true));
+}
+
+function updateMindCaption() {
+  const cap = document.getElementById("mindCap");
+  if (!cap) return;
+  if (!showWeights) {
+    cap.textContent = "Amber = wants this pixel ON · teal = wants it OFF.";
+  } else if (stats.rounds === 0) {
+    cap.textContent = "Every weight starts at 0 — the machine knows nothing yet.";
+  } else {
+    cap.textContent =
+      "Numbers are the real weights. Watch them shift after each yes/no.";
+  }
+}
+
+/* ---------------- the training loop (guess → yes/no) ---------------- */
+const dlg = document.getElementById("dialogue");
+const speech = document.getElementById("speech");
+let rank = [];
+let guessIndex = 0;
+let wrongGuesses = [];
+
+function ask() {
+  if (isBlank()) {
+    speech.innerHTML = "the grid is empty — draw a digit first.";
+    return;
+  }
+  rank = ai.ranking(pixels);
+  guessIndex = 0;
+  wrongGuesses = [];
+  presentGuess();
+}
+
+function presentGuess() {
+  const g = rank[guessIndex];
+  const s = ai.scores(pixels)[g];
+  const confident = Math.abs(s) > 0.01;
+
+  dlg.innerHTML = "";
+  const sp = document.createElement("div");
+  sp.className = "speech";
+  if (stats.rounds === 0 && !confident) {
+    sp.innerHTML = `i have never learned anything yet, so this is a blind guess… is it a <span class="big">${g}</span> ?`;
+  } else {
+    sp.innerHTML = `i think this is a <span class="big">${g}</span> &nbsp;<span class="conf">(score ${s.toFixed(1)})</span><br>am i right?`;
+  }
+
+  const yn = document.createElement("div");
+  yn.className = "yn";
+  const yes = document.createElement("button");
+  yes.className = "yes";
+  yes.textContent = "✓ yes";
+  yes.onclick = () => confirmGuess(g);
+  const no = document.createElement("button");
+  no.className = "no";
+  no.textContent = "✗ no";
+  no.onclick = () => rejectGuess(g);
+  yn.append(yes, no);
+
+  const hint = document.createElement("div");
+  hint.className = "hint";
+  hint.textContent =
+    guessIndex === 0 ? "(this is its top guess)" : `(guess #${guessIndex + 1} — narrowing down)`;
+
+  dlg.append(sp, yn, hint);
+  renderMind(g);
+}
+
+function rejectGuess(g) {
+  wrongGuesses.push(g);
+  guessIndex++;
+  if (guessIndex >= N_OUT) {
+    dlg.innerHTML = '<div class="speech">i give up — what was it really?</div>';
+    showTeachButtons();
+    return;
+  }
+  presentGuess();
+}
+
+function confirmGuess(g) {
+  const firstTry = guessIndex === 0;
+  const pat = pixels.slice();          // remember what was drawn...
+  const wrong = wrongGuesses.slice();  // ...and which guesses were wrong
+  ai.learn(g, wrongGuesses, pixels);   // <-- the moment it actually learns
+  stats.rounds++;
+  if (firstTry) {
+    stats.firstHits++;
+    stats.streak++;
+  } else {
+    stats.streak = 0;
+  }
+  finishRound(g, firstTry);
+  pulseChanges(g, wrong, pat);         // flash the cells that just moved
+}
+
+function showTeachButtons() {
+  const t = document.createElement("div");
+  t.className = "teach";
+  for (let d = 0; d < N_OUT; d++) {
+    const b = document.createElement("button");
+    b.textContent = d;
+    b.onclick = () => {
+      const pat = pixels.slice();
+      const wrong = wrongGuesses.filter((w) => w !== d);
+      ai.learn(d, wrong, pixels);
+      stats.rounds++;
+      stats.streak = 0;
+      finishRound(d, false);
+      pulseChanges(d, wrong, pat);
+    };
+    t.appendChild(b);
+  }
+  dlg.appendChild(t);
+}
+
+function finishRound(g, firstTry) {
+  dlg.innerHTML = `<div class="speech">${
+    firstTry ? "got it first try ✓" : "noted — i adjusted my memory of"
+  } <span class="big">${g}</span>.<br>draw another to keep teaching me.</div>`;
+  refreshStats();
+  renderMind(g);
+  save();
+  setTimeout(clearBoard, 600);
+}
+
+function refreshStats() {
+  document.getElementById("sRounds").textContent = stats.rounds;
+  document.getElementById("sAcc").textContent = stats.rounds
+    ? Math.round((100 * stats.firstHits) / stats.rounds) + "%"
+    : "—";
+  document.getElementById("sStreak").textContent = stats.streak;
+}
+
+/* ---------------- buttons ---------------- */
+document.getElementById("askBtn").onclick = ask;
+document.getElementById("clearBtn").onclick = () => {
+  clearBoard();
+  speech.innerHTML = "cleared. draw again.";
+};
+document.getElementById("resetBtn").onclick = () => {
+  if (!window.confirm("Erase everything it has learned?")) return;
+  ai.reset();
+  stats = { rounds: 0, firstHits: 0, streak: 0 };
+  clearBoard();
+  refreshStats();
+  renderMind();
+  save();
+  dlg.innerHTML = '<div class="speech">memory wiped. it knows nothing again.</div>';
+};
+
+/* the toggle that shows/hides the weight numbers + transitions */
+const weightToggle = document.getElementById("weightToggle");
+weightToggle.checked = showWeights;
+weightToggle.onchange = () => {
+  showWeights = weightToggle.checked;
+  mindEl.classList.toggle("show-nums", showWeights);
+  renderMind();
+};
+mindEl.classList.toggle("show-nums", showWeights);
+
+/* ---------------- start ---------------- */
+load();
+refreshStats();
+renderMind();
+
+</script>
+</body>
+</html>

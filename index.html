@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>perceptron</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Major+Mono+Display&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>perceptron</h1>
+      <div class="sub">
+        <span class="tag">9 INPUTS</span>
+        <span class="tag">10 NEURONS</span>
+        <span class="tag">LEARNS BY YES / NO</span>
+        a hands-on rebuild of one of the first machines that could learn to see
+        <span class="save-ind" id="saveInd"></span>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <!-- LEFT: draw + dialogue -->
+      <div>
+        <div class="panel">
+          <h2>1 · draw a digit</h2>
+          <div class="board" id="board"></div>
+          <div class="btns">
+            <button class="primary" id="askBtn">ask the machine</button>
+            <button id="clearBtn">clear</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top: 22px">
+          <h2>2 · the machine answers</h2>
+          <div id="dialogue">
+            <div class="speech" id="speech">
+              draw something on the grid, then press <b>ask the machine</b>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: the mind + stats -->
+      <div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2 style="margin-bottom: 0">
+              3 · what it has learned
+              <span style="color: var(--dim); font-weight: 400; text-transform: none; letter-spacing: 0">
+                (its 10 "memories")
+              </span>
+            </h2>
+            <label class="switch">
+              <input type="checkbox" id="weightToggle" />
+              <span class="track"><span class="knob"></span></span>
+              <span class="switch-lab">show weights</span>
+            </label>
+          </div>
+          <div class="mind" id="mind"></div>
+          <p class="hint" id="mindCap">
+            Every weight starts at 0 — the machine knows nothing yet.
+          </p>
+        </div>
+
+        <div class="panel" style="margin-top: 22px">
+          <h2>training log</h2>
+          <div class="stats">
+            <div class="stat"><div class="n" id="sRounds">0</div><div class="l">rounds</div></div>
+            <div class="stat"><div class="n" id="sAcc">—</div><div class="l">1st-guess acc.</div></div>
+            <div class="stat"><div class="n" id="sStreak">0</div><div class="l">streak</div></div>
+          </div>
+          <div class="btns" style="justify-content: flex-start; margin-top: 18px">
+            <button id="pretrainBtn">load pretrained model</button>
+            <button id="resetBtn">wipe its memory</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      A multi-class perceptron (Rosenblatt, 1958) with a 3×3 retina —
+      the genuine ancestor of every neural network alive today.<br />
+      You'll soon discover: 9 pixels cannot hold 10 distinct digits. Some
+      will collide forever. That limit is the whole lesson.
+    </footer>
+  </div>
+
+  <!-- model first (defines the Perceptron class), then the app that uses it -->
+  <script src="js/model.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
